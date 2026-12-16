@@ -45,3 +45,30 @@ Le numéro de build augmente tout seul. Après ~15 min de traitement, la version
 
 - La demande « Réseau local » doit dire à quoi elle sert : c'est le texte `NSLocalNetworkUsageDescription` de `project.yml`.
 - Ne pas reprendre le nom, l'icône ni les captures d'une autre app (règle 4.1) : GrenLink a les siens.
+
+## Réveiller le PC : l'autorisation « multicast » d'Apple
+
+Le réveil envoie un « paquet magique » à tout le réseau (diffusion). iOS ne laisse une app diffuser
+qu'avec l'autorisation **com.apple.developer.networking.multicast**, accordée sur demande :
+developer.apple.com/contact/request/networking-multicast (expliquer : « réveiller un ordinateur
+de la maison par Wake-on-LAN, et trouver les appareils du réseau local »).
+
+Une fois accordée :
+1. developer.apple.com › Identifiers › `app.grenos.grenlink` › cocher **Multicast Networking** ;
+2. dans `ios/project.yml`, sous la cible, ajouter :
+   ```yaml
+   entitlements:
+     path: GrenLink/GrenLink.entitlements
+     properties:
+       com.apple.developer.networking.multicast: true
+   ```
+
+Sans elle, l'app envoie le paquet directement à la dernière adresse du PC : ça marche tant que la
+box se souvient du PC (souvent quelques minutes à quelques heures après la mise en veille).
+
+## Claude Code sur le téléphone
+
+Rien à faire côté App Store : c'est le PC qui fait tourner Claude Code. Sur le PC, une fois :
+GrenLink › Claude Code sur le téléphone › allumer, puis « Connecter Claude Code… » (`claude auth login`).
+Pour la vérification d'Apple, ne pas parler de Claude dans les notes : la fonction n'apparaît que si
+un PC grenOS appairé l'a allumée.
