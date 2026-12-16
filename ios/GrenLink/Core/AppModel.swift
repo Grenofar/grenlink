@@ -114,6 +114,8 @@ final class AppModel {
     var received: [ReceivedItem] = []
     /// Un message reçu, à montrer tout de suite.
     var message: ReceivedItem?
+    /// Les PC grenOS appairés, gardés même quand ils dorment.
+    var pcs: [PairedPC] = [] { didSet { savePCs() } }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private let server = HTTPServer()
@@ -153,6 +155,9 @@ final class AppModel {
         }
         if let data = d.data(forKey: "peers"), let saved = try? JSONDecoder().decode([Peer].self, from: data) {
             peers = saved
+        }
+        if let data = Keychain.load(account: "pcs"), let saved = try? JSONDecoder().decode([PairedPC].self, from: data) {
+            pcs = saved
         }
         // Les copies d'un envoi précédent ne servent plus.
         try? FileManager.default.removeItem(at: AppModel.outgoingFolder)
@@ -413,6 +418,10 @@ final class AppModel {
     private func add(_ peer: Peer) {
         guard peer.info.fingerprint != fingerprint else { return }
         foundThisScan.insert(peer.id)
+        if let i = pcs.firstIndex(where: { $0.fingerprint == peer.id }), pcs[i].host != peer.host || pcs[i].port != peer.port {
+            pcs[i].host = peer.host
+            pcs[i].port = peer.port
+        }
         if let i = peers.firstIndex(where: { $0.id == peer.id || ($0.host == peer.host && $0.port == peer.port) }) {
             peers[i] = peer
         } else {

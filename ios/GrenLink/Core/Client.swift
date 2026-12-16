@@ -28,6 +28,25 @@ final class Client: NSObject, URLSessionDelegate {
         return URLSession(configuration: c, delegate: self, delegateQueue: nil)
     }()
 
+    /// Pour les demandes au PC (écran, veille) : quelques secondes de plus.
+    private(set) lazy var quickLong: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 15
+        c.timeoutIntervalForResource = 60
+        c.waitsForConnectivity = false
+        return URLSession(configuration: c, delegate: self, delegateQueue: nil)
+    }()
+
+    /// Pour Claude : un tour peut réfléchir ou lancer une commande longtemps
+    /// sans rien écrire.
+    private(set) lazy var long: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 1800
+        c.timeoutIntervalForResource = 4 * 3600
+        c.waitsForConnectivity = false
+        return URLSession(configuration: c, delegate: self, delegateQueue: nil)
+    }()
+
     func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
                     completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
@@ -64,22 +83,15 @@ final class Client: NSObject, URLSessionDelegate {
         return Peer(info: info, host: host, port: port, scheme: scheme)
     }
 
-    /// Essaie https et http en même temps : un serveur http qui reçoit une
-    /// poignée de main TLS peut attendre en silence jusqu'au délai, et on ne
-    /// saurait pas s'il faut réessayer.
+    /// Essaie https et http en même temps (un serveur http qui reçoit une
+    /// poignée de main TLS peut attendre en silence jusqu'au délai), et
+    /// garde https quand les deux répondent : le pilotage d'un PC grenOS ne
+    /// passe qu'en https.
     func probe(host: String, port: Int, me: DeviceInfo) async -> Peer? {
-        await withTaskGroup(of: Peer?.self) { group in
-            for scheme in ["https", "http"] {
-                group.addTask { try? await self.register(host: host, port: port, scheme: scheme, me: me) }
-            }
-            for await peer in group {
-                if let peer {
-                    group.cancelAll()
-                    return peer
-                }
-            }
-            return nil
-        }
+        async let secure = try? register(host: host, port: port, scheme: "https", me: me)
+        async let plain = try? register(host: host, port: port, scheme: "http", me: me)
+        if let peer = await secure { return peer }
+        return await plain
     }
 
     enum PrepareResult {

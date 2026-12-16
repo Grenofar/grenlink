@@ -27,9 +27,12 @@ struct RootView: View {
             SendView()
                 .tabItem { Label("Envoyer", systemImage: "paperplane") }
                 .tag(1)
+            PCView()
+                .tabItem { Label("PC", systemImage: "desktopcomputer") }
+                .tag(2)
             SettingsView()
                 .tabItem { Label("Réglages", systemImage: "gearshape") }
-                .tag(2)
+                .tag(3)
         }
         // Une seule feuille à la fois : la demande d'abord, puis la réception,
         // l'envoi, et enfin un message reçu.
