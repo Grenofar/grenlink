@@ -1,0 +1,5 @@
+.DS_Store
+ios/GrenLink.xcodeproj
+ios/build
+ios/DerivedData
+*.zip

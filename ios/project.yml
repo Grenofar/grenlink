@@ -1,0 +1,44 @@
+# Projet Xcode généré avec XcodeGen : `xcodegen generate` (la CI le fait sur un Mac de GitHub).
+name: GrenLink
+options:
+  bundleIdPrefix: app.grenos
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: fr
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.10"
+    DEVELOPMENT_TEAM: ""
+targets:
+  GrenLink:
+    type: application
+    platform: iOS
+    sources:
+      - path: GrenLink
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.grenos.grenlink
+        PRODUCT_NAME: GrenLink
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: GrenLink
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "GrenLink cherche les appareils de ton Wi-Fi pour leur envoyer des fichiers et en recevoir."
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+    info:
+      path: GrenLink/Info.plist
+      properties:
+        CFBundleLocalizations: [fr]
+        # Les fichiers reçus sont visibles dans l'app Fichiers (« Sur mon iPhone › GrenLink »).
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        # Les autres appareils sont sur le Wi-Fi, en http ou en https à certificat autosigné.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true

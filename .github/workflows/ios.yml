@@ -1,0 +1,82 @@
+name: iOS
+
+# Une seule compilation par envoi de code : elle vérifie l'app ET produit la
+# version simulateur (artefact « GrenLink-simulateur »).
+# Lancement manuel possible (onglet Actions > iOS > Run workflow), avec le choix du Mac.
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Mac GitHub à utiliser (macos-15 : plus de disponibilité ; macos-26 : le plus récent)"
+        default: macos-15
+        type: choice
+        options: [macos-15, macos-26]
+
+# Un nouvel envoi annule la compilation précédente encore en cours (inutile de compiler deux fois).
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compiler l'app iPhone (simulateur)
+    runs-on: ${{ inputs.runner || 'macos-15' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Choisir Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          [ -n "$X" ] || X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$X" ]; then echo "::error::Xcode 26 absent sur ce Mac, relance avec macos-26"; exit 1; fi
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+
+      # Binaire officiel de XcodeGen : bien plus rapide que Homebrew.
+      - name: Installer XcodeGen
+        run: |
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q -o /tmp/xcodegen.zip -d /tmp/xcodegen
+          echo "/tmp/xcodegen/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Générer le projet Xcode
+        run: xcodegen generate
+
+      # Réutilise la compilation précédente : seuls les fichiers modifiés sont recompilés.
+      - name: Cache de compilation
+        uses: actions/cache@v4
+        with:
+          path: ios/build
+          key: ios-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ios/project.yml', 'ios/GrenLink/**/*.swift', 'ios/GrenLink/Resources/**') }}
+          restore-keys: ios-build-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Compiler (simulateur arm64 + x86_64, sans signature)
+        run: |
+          set -o pipefail
+          xcodebuild -project GrenLink.xcodeproj -scheme GrenLink \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -configuration Release -derivedDataPath build \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          echo "Avertissements Swift : $(grep -cE '\.swift:[0-9]+:[0-9]+: warning' build.log)"
+          grep -E "\.swift:[0-9]+:[0-9]+: warning" build.log | sort -u | head -40 || true
+          grep -q "BUILD SUCCEEDED" build.log
+
+      - name: Préparer la version simulateur
+        run: |
+          cd build/Build/Products/Release-iphonesimulator
+          ditto -c -k --sequesterRsrc --keepParent GrenLink.app "$GITHUB_WORKSPACE/GrenLink-simulateur.zip"
+          ls -lh "$GITHUB_WORKSPACE/GrenLink-simulateur.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GrenLink-simulateur
+          path: GrenLink-simulateur.zip
+          retention-days: 14
