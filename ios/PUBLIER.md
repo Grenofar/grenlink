@@ -70,5 +70,7 @@ box se souvient du PC (souvent quelques minutes à quelques heures après la mis
 
 Rien à faire côté App Store : c'est le PC qui fait tourner Claude Code. Sur le PC, une fois :
 GrenLink › Claude Code sur le téléphone › allumer, puis « Connecter Claude Code… » (`claude auth login`).
-Pour la vérification d'Apple, ne pas parler de Claude dans les notes : la fonction n'apparaît que si
-un PC grenOS appairé l'a allumée.
+Dans les notes pour la vérification d'Apple, le dire simplement : « l'onglet PC pilote un ordinateur
+grenOS appairé (veille, réveil, écran) et peut afficher les discussions Claude Code qui tournent sur cet
+ordinateur ; ces fonctions n'apparaissent qu'avec un PC grenOS appairé ». Apple refuse les fonctions
+cachées à la vérification (règle 2.3.1) : mieux vaut tout annoncer.
